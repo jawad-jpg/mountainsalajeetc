@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Mountain Salajit</title>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Segoe UI,Arial}
+body{background:#111;color:white;text-align:center}
+
+/* HERO */
+.hero{
+height:100vh;
+display:flex;
+flex-direction:column;
+justify-content:center;
+align-items:center;
+text-align:center;
+/* Background image with overlay */
+background:
+  linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.5)),
+  url('OIP.jfif') center/cover no-repeat;
+color: white;
+}
+.hero h1{
+font-size:70px;
+color: gold;
+text-shadow: 2px 2px 8px rgba(0,0,0,0.7);
+}
+.hero p{
+margin:20px 0;
+font-size:20px;
+text-shadow: 2px 2px 8px rgba(0,0,0,0.7);
+}
+
+/* BUTTON */
+.btn{
+padding:18px 50px;
+font-size:20px;
+border:none;
+border-radius:50px;
+background:gold;
+cursor:pointer;
+margin:10px;
+transition:0.3s;
+}
+.btn:hover{
+transform:scale(1.05);
+background:white;
+color:black;
+}
+
+/* FORM */
+form{
+display:none;
+background:white;
+color:black;
+max-width:400px;
+margin:40px auto;
+padding:30px;
+border-radius:12px;
+}
+input,select{
+width:100%;
+padding:12px;
+margin:10px 0;
+font-size:16px;
+border-radius:6px;
+border:1px solid #ccc;
+}
+
+/* ADMIN TABLE */
+#adminPanel{
+display:none;
+margin:40px;
+}
+table{
+background:white;
+color:black;
+width:100%;
+border-collapse:collapse;
+}
+th,td{
+padding:10px;
+border:1px solid #ddd;
+text-align:center;
+}
+</style>
+</head>
+
+<body>
+
+<div class="hero">
+<h1>Mountain Salajit</h1>
+<p>Pure Himalayan Strength
+Boost Energy • Improve Health • Stay Strong
+🔥 Online Orders Now Open — Limited Stock</p>
+
+<button class="btn" onclick="showForm()">Order Product</button>
+<button class="btn" onclick="askPassword()">Admin Panel</button>
+</div>
+
+<!-- ORDER FORM -->
+<form id="orderForm">
+<h2>Order Now</h2>
+
+<input id="name" placeholder="Your Name" required>
+<input id="phone" placeholder="WhatsApp Number" required>
+
+<select id="province" required>
+<option value="">Select Province</option>
+<option>Punjab</option>
+<option>Sindh</option>
+<option>Khyber Pakhtunkhwa</option>
+<option>Balochistan</option>
+</select>
+
+<input id="location" placeholder="Exact Location" required>
+
+<button class="btn" type="submit">Submit Order</button>
+</form>
+
+<!-- ADMIN PANEL -->
+<div id="adminPanel">
+<h2>All Orders</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Name</th>
+<th>Phone</th>
+<th>Province</th>
+<th>Location</th>
+<th>Date</th>
+</tr>
+</thead>
+<tbody id="ordersTable"></tbody>
+</table>
+</div>
+
+<!-- SUPABASE -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+
+<script>
+// ================= PAGE LOAD =================
+document.addEventListener("DOMContentLoaded", function () {
+
+    // ================= SUPABASE INIT =================
+    const { createClient } = supabase;
+    const supabaseClient = createClient(
+        "https://yxsujbdklkbzbwpeiame.supabase.co",
+        "sb_publishable_cEJ_QiLXD-8072S4sfH6FQ_83JwSoio"
+    );
+
+    console.log("✅ Supabase Connected");
+
+    // ================= SHOW FORM =================
+    window.showForm = function () {
+        const form = document.getElementById("orderForm");
+        form.style.display = "block";
+        form.scrollIntoView({ behavior: "smooth" });
+    };
+
+    // ================= FORM SUBMIT =================
+    const form = document.getElementById("orderForm");
+    form.addEventListener("submit", async function (e) {
+        e.preventDefault();
+
+        // Get values safely
+        const name = document.getElementById("name")?.value?.trim();
+        const phone = document.getElementById("phone")?.value?.trim();
+        const province = document.getElementById("province")?.value;
+        const location = document.getElementById("location")?.value?.trim();
+
+        // Validation
+        if (!name || !phone || !province || !location) {
+            alert("⚠ Please fill all fields before submitting.");
+            return;
+        }
+
+        const order = { name, phone, province, location, created_at: new Date().toISOString() };
+
+        console.log("📤 Sending order:", order);
+
+        try {
+            const { data, error } = await supabaseClient
+                .from("orders")
+                .insert([order])
+                .select();
+
+            if (error) {
+                console.error("❌ Insert error:", error);
+                alert("Error saving order: " + error.message);
+                return;
+            }
+
+            console.log("✅ Order Saved:", data);
+            alert("🎉 Order submitted successfully! Admin will contact you soon on WhatsApp.");
+            form.reset();
+
+        } catch (err) {
+            console.error("❌ Unexpected error:", err);
+            alert("Something went wrong. Please try again later.");
+        }
+    });
+
+    // ================= ADMIN PASSWORD =================
+    const ADMIN_PASS = "admin123";
+
+    window.askPassword = function () {
+        const pass = prompt("Enter Admin Password");
+        if (pass === ADMIN_PASS) {
+            loadOrders();
+        } else {
+            alert("❌ Wrong Password!");
+        }
+    };
+
+    // ================= LOAD ORDERS =================
+    async function loadOrders() {
+        document.getElementById("adminPanel").style.display = "block";
+
+        const { data, error } = await supabaseClient
+            .from("orders")
+            .select("*")
+            .order("id", { ascending: false });
+
+        if (error) {
+            alert("Error loading orders: " + error.message);
+            return;
+        }
+
+        const table = document.getElementById("ordersTable");
+        table.innerHTML = "";
+
+        data.forEach(o => {
+            table.innerHTML += `
+                <tr>
+                    <td>${o.id}</td>
+                    <td>${o.name}</td>
+                    <td>${o.phone}</td>
+                    <td>${o.province}</td>
+                    <td>${o.location}</td>
+                    <td>${new Date(o.created_at).toLocaleString()}</td>
+                </tr>
+            `;
+        });
+    }
+
+});
+</script>
+
+</body>
+</html>
